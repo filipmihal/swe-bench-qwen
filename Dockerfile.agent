@@ -1,0 +1,52 @@
+# swe-bench-qwen agent container.
+#
+# Contains:
+#   - mini-swe-agent       — provides `mini-extra swebench ...`
+#   - swebench harness     — provides `python -m swebench.harness.run_evaluation`
+#   - docker CLI (static)  — talks to the host daemon (socket mounted in compose.yaml)
+#   - the LiteLLM `reasoning_content` → `reasoning` patch baked in at build time
+#     (without this, Qwen3.6's "preserve thinking" is silently broken on
+#     vLLM ≥ 0.20 — see apply_litellm_patch.py for the why)
+#
+# Run nicely on shared hosts via nice/ionice in the entrypoint.
+
+FROM python:3.12-slim
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# Base tools the agent needs:
+#   git    — mini-swe-agent generates patches via git
+#   curl   — fetch the docker CLI tarball below
+#   plus standard CLI niceties
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates curl wget git \
+        ripgrep jq \
+        procps \
+    && rm -rf /var/lib/apt/lists/*
+
+# Docker CLI as a static binary (we don't run dockerd inside — the host
+# socket is mounted in compose.yaml, so `docker run` here spawns containers
+# on the host's daemon for SWE-bench's per-instance eval boxes).
+RUN curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-27.3.1.tgz \
+    | tar -xz --strip-components=1 -C /usr/local/bin docker/docker
+
+# mini-swe-agent (provides `mini` and `mini-extra`)
+# swebench harness (provides `python -m swebench.harness.run_evaluation`)
+RUN pip install --no-cache-dir mini-swe-agent swebench
+
+# Apply the reasoning_content → reasoning mirror to LiteLLM's hosted_vllm
+# chat transformation. Idempotent + verified with py_compile inside the
+# script, so a stale upstream LiteLLM layout fails THIS RUN loudly rather
+# than producing a silently-broken image.
+COPY apply_litellm_patch.py /usr/local/bin/apply_litellm_patch.py
+RUN python /usr/local/bin/apply_litellm_patch.py
+
+WORKDIR /work
+
+# nice + ionice keep the agent polite on shared hosts (the per-instance
+# SWE-bench eval containers spawn separately and aren't affected).
+ENTRYPOINT ["nice", "-n", "19", "ionice", "-c", "3"]
+CMD ["bash"]

@@ -1,0 +1,47 @@
+# swe-bench-qwen agent container.
+#
+# Bring up:
+#   [[ -f .env ]] || cp .env.example .env && editor .env   # set VLLM_API_KEY
+#   docker compose up -d --build
+#
+# Then either:
+#   ./run_panel.sh 20                       # 20-instance smoke panel
+#   ./run_500_chunked.sh                    # full SWE-bench Verified in chunks
+#
+# Networking: host so the container can reach the vLLM server on the host
+# at localhost:6068.
+
+name: swe-bench-qwen
+
+services:
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile.agent
+    image: swe-bench-qwen-agent
+    container_name: swe-bench-qwen-agent
+
+    network_mode: host
+
+    env_file:
+      - .env
+    environment:
+      HOSTED_VLLM_API_KEY: "${VLLM_API_KEY:?VLLM_API_KEY required — fill in .env}"
+
+    deploy:
+      resources:
+        limits:
+          cpus: "8"
+          memory: 32G
+          pids: 4096
+    shm_size: 4gb
+
+    volumes:
+      - .:/work
+      - /var/run/docker.sock:/var/run/docker.sock
+
+    working_dir: /work
+    tty: true
+    stdin_open: true
+
+    command: tail -f /dev/null

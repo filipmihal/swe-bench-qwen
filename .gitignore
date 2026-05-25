@@ -1,0 +1,33 @@
+.env
+
+# per-panel agent trajectories + preds.json (megabytes per instance)
+runs/
+# eval harness per-instance run_instance.log + patch.diff
+logs/
+# eval aggregate reports (one per run_id) at the repo root
+hosted_vllm__*.json
+# stitched final-score directories
+full_*/
+# downloaded dataset shards
+*.parquet
+
+# But DO commit the curated `results/` dir — that's the published artifact
+# set (summary.txt, aggregate.json, preds.json, per-chunk reports). ~3.5 MB.
+!results/
+!results/**
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.swo

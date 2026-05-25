@@ -1,0 +1,15 @@
+SWE-bench Verified — stitched results
+==================================================
+Dataset size:           500
+Submitted (ours):       500
+Completed evaluation:   439
+Resolved (PASS):        285
+Unresolved (FAIL):      154
+Empty patch:              8
+Error (eval crashed):    53
+Incomplete (not run):     0
+
+Pass rates:
+  resolved / submitted:      57.00%
+  resolved / completed:      64.92%
+  resolved / full Verified:  57.00%   ← the headline number for SWE-bench leaderboard

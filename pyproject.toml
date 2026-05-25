@@ -1,0 +1,18 @@
+[project]
+name = "swe-bench-qwen"
+version = "0.1.0"
+description = "Run SWE-bench Verified against a local vLLM-served Qwen3.6-35B-A3B with mini-swe-agent."
+readme = "README.md"
+requires-python = ">=3.10"
+
+
+dependencies = []
+
+
+[project.optional-dependencies]
+serve = ["vllm>=0.20"]
+
+[project.urls]
+Homepage = "https://github.com/QwenLM/qwen-code"
+SWE-bench = "https://www.swebench.com/"
+mini-swe-agent = "https://github.com/SWE-agent/mini-swe-agent"
